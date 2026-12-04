@@ -1,4 +1,4 @@
-/* Plancia v0.2.0 — pannello auto-configurante per Home Assistant.
+/* Plancia v0.2.1 — pannello auto-configurante per Home Assistant.
  * Legge piani, aree, dispositivi ed entità da `hass` e costruisce le pagine da solo.
  * Una pagina compare solo se in casa c'è qualcosa che la usa. */
 
@@ -300,7 +300,12 @@ class PlanciaPanel extends HTMLElement {
     sr.addEventListener("pointermove", (e) => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6) this._cancelLong(); });
     sr.addEventListener("change", (e) => this._onChange(e));
     sr.addEventListener("input", (e) => this._onInput(e));
+  }
+
+  connectedCallback() {
+    // Attributi e stili si impostano qui, non nel costruttore (i browser lo vietano).
     this._apply();
+    this._schedule();
   }
 
   set hass(h) {
