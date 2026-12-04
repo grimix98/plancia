@@ -2,7 +2,7 @@
 
 Pannello per Home Assistant che si costruisce da solo dalle tue **aree, piani e dispositivi**. Nessun YAML.
 
-## Novità v0.2.1 (correzione: pannello bianco)
+## Novità v0.2.2 (correzione: pannello bianco, layout e messaggi d errore)
 
 ## Novità v0.2
 - Grafica in **vetro in rilievo e semitrasparente**, con trasparenza, sfocatura e rilievo regolabili

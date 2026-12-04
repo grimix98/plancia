@@ -1,6 +1,8 @@
-/* Plancia v0.2.1 — pannello auto-configurante per Home Assistant.
+/* Plancia v0.2.2 — pannello auto-configurante per Home Assistant.
  * Legge piani, aree, dispositivi ed entità da `hass` e costruisce le pagine da solo.
  * Una pagina compare solo se in casa c'è qualcosa che la usa. */
+
+const VERSION = "0.2.2";
 
 const PAGES = [
   { id: "home", label: "Home", icon: "mdi:home-variant" },
@@ -107,7 +109,7 @@ const fmtKwh = (v) => `${num(v, v >= 100 ? 0 : 1)} kWh`;
 
 /* ---------- stile ---------- */
 const CSS = `
-:host{position:relative;display:block;height:100%;overflow:hidden;
+:host{position:relative;display:block;height:100%;overflow:auto;
   --accent:#ff6a3d;--card-a:.42;--blur:18px;--relief:.6;
   --fg:#1b2130;--muted:#586377;--card-rgb:255,255,255;--hl:255,255,255;--sh:40,50,90;
   --veil-rgb:255,255,255;--veil:.15;--chip:rgba(255,255,255,.55);
@@ -115,7 +117,8 @@ const CSS = `
 :host([dark]){--fg:#eef1f8;--muted:#a5aec0;--card-rgb:38,44,64;--hl:255,255,255;--sh:0,0,0;
   --veil-rgb:0,0,0;--chip:rgba(255,255,255,.12);--solar:#ffc233;--gridc:#5aa9ff;--batc:#3ddc97}
 *{box-sizing:border-box}
-.bg{position:absolute;inset:0;background-size:cover;background-position:center;overflow:hidden}
+.bgwrap{position:sticky;top:0;height:100vh;margin-bottom:-100vh;overflow:hidden;z-index:0;pointer-events:none}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center}
 .bg.img{transform:scale(1.06)}
 .veil{position:absolute;inset:0;background:rgba(var(--veil-rgb),var(--veil));pointer-events:none}
 .bg.aurora::before,.bg.aurora::after{content:"";position:absolute;width:70vmax;height:70vmax;border-radius:50%;filter:blur(60px);opacity:.55}
@@ -123,9 +126,9 @@ const CSS = `
 .bg.aurora::after{right:-20vmax;bottom:-25vmax;background:radial-gradient(circle,#a855f7,transparent 65%);animation:drift2 28s ease-in-out infinite alternate}
 @keyframes drift1{to{transform:translate(25vmax,18vmax) scale(1.2)}}
 @keyframes drift2{to{transform:translate(-22vmax,-16vmax) scale(1.15)}}
-.scroll{position:absolute;inset:0;overflow:auto;color:var(--fg);
+.wrap{position:relative;z-index:1;min-height:100vh;padding:16px 16px 48px;max-width:1280px;margin:0 auto;color:var(--fg);
   font-family:var(--paper-font-body1_-_font-family,Roboto,system-ui,sans-serif)}
-.wrap{min-height:100%;padding:16px 16px 48px;max-width:1280px;margin:0 auto}
+.foot{margin-top:34px;text-align:center;font-size:11px;color:var(--muted);opacity:.75}
 
 /* vetro in rilievo */
 .glass{
@@ -215,7 +218,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
 .bat-bar i{display:block;height:100%;background:var(--batc);border-radius:6px}
 
 /* impostazioni */
-.sheet-wrap{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.38);display:flex;justify-content:flex-end}
+.sheet-wrap{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.38);display:flex;justify-content:flex-end}
 .sheet-wrap[hidden]{display:none}
 .sheet{width:min(460px,100%);height:100%;overflow:auto;padding:16px 16px 40px;color:var(--fg);
   background:rgba(var(--card-rgb),.88);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);
@@ -283,11 +286,10 @@ class PlanciaPanel extends HTMLElement {
 
     this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML =
-      `<style>${CSS}</style><div class="bg" id="bg"></div><div class="veil"></div>` +
-      `<div class="scroll" id="scroll"><div class="wrap" id="root"></div></div>` +
+      `<style>${CSS}</style><div class="bgwrap"><div class="bg" id="bg"></div><div class="veil"></div></div>` +
+      `<div class="wrap" id="root"></div>` +
       `<div class="sheet-wrap" id="sheetwrap" hidden><div class="sheet glass" id="sheet"></div></div>`;
     this._root = this.shadowRoot.getElementById("root");
-    this._scroller = this.shadowRoot.getElementById("scroll");
     this._bgEl = this.shadowRoot.getElementById("bg");
     this._sheetWrap = this.shadowRoot.getElementById("sheetwrap");
     this._sheetEl = this.shadowRoot.getElementById("sheet");
@@ -403,14 +405,19 @@ class PlanciaPanel extends HTMLElement {
   _render(force) {
     if (!this._hass) return;
     if (this._dragging && !force) { this._pending = true; return; }
-    const m = this._model();
-    if (m.sig === this._sig && !force) return;
-    this._sig = m.sig;
-    this._m = m;
-    const top = this._scroller.scrollTop;
-    this._root.innerHTML = this._html(m);
-    this._scroller.scrollTop = top;
-    if (this._page === "energy") this._maybeLoadStats();
+    try {
+      const m = this._model();
+      if (m.sig === this._sig && !force) return;
+      this._sig = m.sig;
+      this._m = m;
+      const top = this.scrollTop;
+      this._root.innerHTML = this._html(m);
+      this.scrollTop = top;
+      if (this._page === "energy") this._maybeLoadStats();
+    } catch (err) {
+      console.error("Plancia", err);
+      this._root.innerHTML = `<div class="empty glass"><b>Plancia ${VERSION}: si è verificato un errore</b><br><br>${esc(err && err.message ? err.message : err)}<br><br><small>Mandami questo testo.</small></div>`;
+    }
   }
 
   _endDrag() {
@@ -691,7 +698,7 @@ class PlanciaPanel extends HTMLElement {
     return `<div class="top">${burger}<h1>Plancia</h1>
       <button class="icon-btn glass" data-action="theme" aria-label="Tema"><ha-icon icon="${themeIcon}"></ha-icon></button>
       <button class="icon-btn glass" data-action="settings" aria-label="Impostazioni"><ha-icon icon="mdi:cog"></ha-icon></button>
-      </div><div class="nav">${nav}</div>${body}`;
+      </div><div class="nav">${nav}</div>${body}<div class="foot">Plancia v${VERSION}</div>`;
   }
 
   _home(m) {
