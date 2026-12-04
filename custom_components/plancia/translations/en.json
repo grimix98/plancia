@@ -1,0 +1,30 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Plancia",
+        "description": "Plancia builds itself from your areas, floors and devices. Choose how it appears in the sidebar.",
+        "data": {
+          "title": "Sidebar name",
+          "icon": "Icon",
+          "admin_only": "Administrators only"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Plancia is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Plancia",
+        "data": {
+          "title": "Sidebar name",
+          "icon": "Icon",
+          "admin_only": "Administrators only"
+        }
+      }
+    }
+  }
+}

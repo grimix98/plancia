@@ -1,0 +1,30 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Plancia",
+        "description": "Plancia si costruisce da sola dalle tue aree, piani e dispositivi. Scegli come appare nella barra laterale.",
+        "data": {
+          "title": "Nome nella barra laterale",
+          "icon": "Icona",
+          "admin_only": "Solo per amministratori"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Plancia è già configurata."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Plancia",
+        "data": {
+          "title": "Nome nella barra laterale",
+          "icon": "Icona",
+          "admin_only": "Solo per amministratori"
+        }
+      }
+    }
+  }
+}
