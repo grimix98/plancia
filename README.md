@@ -2,25 +2,26 @@
 
 Pannello per Home Assistant che si costruisce da solo dalle tue **aree, piani e dispositivi**. Nessun YAML.
 
-## Cosa fa (v0.1)
-- Voce nella barra laterale, adatta a telefono e tablet, tema chiaro/scuro automatico
-- **Home**: stanze divise per piano, temperatura, umidità, luci accese, aperture
-- Pagine che compaiono solo se servono: **Luci, Clima, Tapparelle, Prese, Sicurezza**
+## Novità v0.2
+- Grafica in **vetro in rilievo e semitrasparente**, con trasparenza, sfocatura e rilievo regolabili
+- **Sfondo personalizzabile**: sfondi pronti (anche animato), tinta unita, sfumatura, immagine da link o caricata dal dispositivo
+- **Tasto ⚙️ Impostazioni**: tema, sfondo, colore principale, carte, stanze e pagine visibili, sensori energia
+- **Pagina Energia** con i flussi animati tra solare, rete, batteria e casa, più i totali di oggi
+
+## Cosa fa
+- Voce nella barra laterale, adatta a telefono e tablet
+- **Home**: stanze divise per piano, temperatura, umidità, luci accese, aperture, riepilogo energia
+- Pagine che compaiono solo se servono: **Energia, Luci, Clima, Tapparelle, Prese, Sicurezza**
 - Tocco = comando, pressione lunga = dettagli di Home Assistant
-- Luci: luminosità e colore; Clima: +/- e on/off; Tapparelle: su/stop/giù
 
 ## Perché funzioni bene
-Assegna ogni dispositivo a un'**area** e ogni area a un **piano** (Impostazioni → Aree, zone ed etichette).
-Le entità nascoste o di diagnostica vengono ignorate.
+Assegna ogni dispositivo a un **area** e ogni area a un **piano**.
+Per l'Energia, configura la pagina Energia di Home Assistant: Plancia ne legge i sensori. Altrimenti li cerca dai nomi, oppure li scegli in ⚙️ → Energia.
 
 ## Installazione
-**Manuale:** copia la cartella `custom_components/plancia` in `/config/custom_components/`, riavvia Home Assistant,
-poi *Impostazioni → Dispositivi e servizi → Aggiungi integrazione → Plancia*.
-
-**Da GitHub (HACS / Marketplace):** pubblica questa cartella su un tuo repository e aggiungilo come repository personalizzato
-(HACS) oppure con "Aggiungi da link" nel Marketplace della 2026.11. Poi aggiungi l'integrazione come sopra.
-
+Aggiungi il repository in HACS come repository personalizzato (categoria Integrazione), scaricalo e riavvia.
+Poi *Impostazioni → Dispositivi e servizi → Aggiungi integrazione → Plancia*.
 Dopo un aggiornamento fai un ricaricamento forzato del browser (Ctrl+F5).
 
 ## Prossimi passi
-Pagine Energia e Meteo, stanze nascoste/riordinate dall'interfaccia, telecamere, musica.
+Acqua e gas, meteo, telecamere, musica, salvaschermo.

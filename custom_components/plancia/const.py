@@ -1,7 +1,7 @@
 """Costanti di Plancia."""
 
 DOMAIN = "plancia"
-VERSION = "0.1.0"  # tenere allineata a manifest.json (serve ad aggiornare la cache del pannello)
+VERSION = "0.2.0"  # tenere allineata a manifest.json (serve ad aggiornare la cache del pannello)
 
 PANEL_PATH = "plancia"
 PANEL_ELEMENT = "plancia-panel"
