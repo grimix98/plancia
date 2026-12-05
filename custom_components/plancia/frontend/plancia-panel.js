@@ -1,8 +1,8 @@
-/* Plancia v0.2.2 — pannello auto-configurante per Home Assistant.
+/* Plancia v0.3.0 — pannello auto-configurante per Home Assistant.
  * Legge piani, aree, dispositivi ed entità da `hass` e costruisce le pagine da solo.
  * Una pagina compare solo se in casa c'è qualcosa che la usa. */
 
-const VERSION = "0.2.2";
+const VERSION = "0.3.0";
 
 const PAGES = [
   { id: "home", label: "Home", icon: "mdi:home-variant" },
@@ -18,6 +18,19 @@ const CONTROL_DOMAINS = ["light", "climate", "cover", "switch", "fan", "lock", "
 const DOMAIN_LABEL = {
   light: "Luci", climate: "Clima", cover: "Tapparelle", switch: "Prese",
   fan: "Ventilatori", lock: "Serrature", alarm_control_panel: "Allarme",
+};
+const DOMAIN_ICON = {
+  light: "mdi:lightbulb-outline", switch: "mdi:power-socket-eu", climate: "mdi:thermostat", cover: "mdi:window-shutter",
+  fan: "mdi:fan", lock: "mdi:lock", alarm_control_panel: "mdi:shield-home",
+};
+const ICON_CHOICES = {
+  light: ["mdi:lightbulb", "mdi:ceiling-light", "mdi:floor-lamp", "mdi:lamp", "mdi:led-strip-variant", "mdi:wall-sconce", "mdi:string-lights", "mdi:desk-lamp"],
+  switch: ["mdi:power-socket-eu", "mdi:power-plug", "mdi:television", "mdi:washing-machine", "mdi:coffee-maker", "mdi:fridge", "mdi:fan", "mdi:water-pump"],
+  climate: ["mdi:thermostat", "mdi:air-conditioner", "mdi:radiator", "mdi:fire", "mdi:snowflake", "mdi:heat-pump"],
+  cover: ["mdi:window-shutter", "mdi:blinds", "mdi:curtains", "mdi:garage", "mdi:gate", "mdi:window-closed-variant"],
+  fan: ["mdi:fan", "mdi:ceiling-fan", "mdi:air-purifier", "mdi:hvac"],
+  lock: ["mdi:lock", "mdi:door", "mdi:key", "mdi:gate", "mdi:garage"],
+  alarm_control_panel: ["mdi:shield-home", "mdi:shield-lock", "mdi:alarm-light", "mdi:bell-ring"],
 };
 const OPENING_CLASSES = ["door", "window", "garage_door", "opening"];
 
@@ -39,6 +52,7 @@ const DEFAULTS = {
   card: { alpha: 42, blur: 18, relief: 60 },
   hiddenRooms: [],
   hiddenPages: [],
+  ent: { over: {}, hidden: [], added: [] },
   energy: {
     grid: { entity: "", invert: false },
     solar: { entity: "", invert: false },
@@ -252,6 +266,41 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
 .erole{margin:12px 0;padding:12px;border-radius:16px;background:rgba(var(--hl),.08);border:1px solid rgba(var(--hl),.18)}
 .erole h5{margin:0 0 6px;font-size:14px}
 
+/* modifica entità */
+.tile{position:relative}
+.editing .tile .main,.editing .tile .row,.editing .tile input{pointer-events:none}
+.eover{position:absolute;inset:0;border-radius:20px;z-index:2;border:2px dashed rgba(var(--hl),.55);background:transparent}
+.exbtn{position:absolute;top:6px;right:6px;z-index:3;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  background:var(--accent);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.exbtn ha-icon{--mdc-icon-size:16px}
+.ebanner{display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:var(--muted)}
+.ebanner ha-icon{color:var(--accent);flex:none}
+
+/* finestre di Plancia */
+.dlg-wrap{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px}
+.dlg-wrap[hidden]{display:none}
+.dlg{width:min(420px,100%);max-height:92%;overflow:auto;padding:18px;color:var(--fg);background:rgba(var(--card-rgb),.94)}
+.dlg h4{margin:16px 0 6px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.dlgtitle{display:flex;align-items:center;gap:12px}
+.dlgtitle>ha-icon{--mdc-icon-size:34px;color:var(--accent);flex:none}
+.dlgin{width:100%;flex:1;min-width:0;padding:10px 12px;border-radius:12px;font:inherit;font-size:14px;color:var(--fg);
+  background:rgba(var(--hl),.14);border:1px solid rgba(var(--hl),.3)}
+.dlgin option{color:#111}
+.dlgerr{color:#ff6b6b;font-size:13px;min-height:18px;text-align:center;margin-top:6px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 4px}
+.modes .pill{justify-content:center;padding:14px 10px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.pad button{height:58px;border-radius:18px;font-size:22px;font-weight:600;display:grid;place-items:center}
+.pad button.okk{background:var(--accent);color:#fff}
+.codeview{text-align:center;font-size:28px;letter-spacing:.3em;min-height:44px;margin:8px 0 2px}
+.cand{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(var(--hl),.14)}
+.cand .ct{flex:1;min-width:0}
+.cand b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cand small{color:var(--muted);font-size:11px}
+.iconrow{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.iconrow button{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--chip);
+  box-shadow:inset 0 1px 0 rgba(var(--hl),.4)}
+
 @media (prefers-reduced-motion:reduce){
   .flow,.bg.aurora::before,.bg.aurora::after{animation:none}
   .glass{transition:none}
@@ -270,6 +319,8 @@ class PlanciaPanel extends HTMLElement {
     this._longFired = false;
     this._timer = 0;
     this._sheet = false;
+    this._edit = false;
+    this._dlg = null;
     this._tab = "look";
     this._s = clone(DEFAULTS);
     this._saveTimer = 0;
@@ -288,11 +339,14 @@ class PlanciaPanel extends HTMLElement {
     this.shadowRoot.innerHTML =
       `<style>${CSS}</style><div class="bgwrap"><div class="bg" id="bg"></div><div class="veil"></div></div>` +
       `<div class="wrap" id="root"></div>` +
-      `<div class="sheet-wrap" id="sheetwrap" hidden><div class="sheet glass" id="sheet"></div></div>`;
+      `<div class="sheet-wrap" id="sheetwrap" hidden><div class="sheet glass" id="sheet"></div></div>` +
+      `<div class="dlg-wrap" id="dlgwrap" hidden><div class="dlg glass" id="dlg"></div></div>`;
     this._root = this.shadowRoot.getElementById("root");
     this._bgEl = this.shadowRoot.getElementById("bg");
     this._sheetWrap = this.shadowRoot.getElementById("sheetwrap");
     this._sheetEl = this.shadowRoot.getElementById("sheet");
+    this._dlgWrap = this.shadowRoot.getElementById("dlgwrap");
+    this._dlgEl = this.shadowRoot.getElementById("dlg");
 
     const sr = this.shadowRoot;
     sr.addEventListener("click", (e) => this._onClick(e));
@@ -302,6 +356,10 @@ class PlanciaPanel extends HTMLElement {
     sr.addEventListener("pointermove", (e) => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6) this._cancelLong(); });
     sr.addEventListener("change", (e) => this._onChange(e));
     sr.addEventListener("input", (e) => this._onInput(e));
+    sr.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target && e.target.id === "codetext") this._alarmCall(this._dlg && this._dlg.pend, e.target.value);
+      if (e.key === "Escape" && this._dlg) this._closeDlg();
+    });
   }
 
   connectedCallback() {
@@ -316,6 +374,7 @@ class PlanciaPanel extends HTMLElement {
     if (first) this._syncSettings();
     this._apply();
     this._schedule();
+    this._refreshDlg();
   }
   set narrow(v) { this._narrow = v; this._sig = ""; this._schedule(); }
 
@@ -412,6 +471,7 @@ class PlanciaPanel extends HTMLElement {
       this._m = m;
       const top = this.scrollTop;
       this._root.innerHTML = this._html(m);
+      this._root.classList.toggle("editing", !!this._edit);
       this.scrollTop = top;
       if (this._page === "energy") this._maybeLoadStats();
     } catch (err) {
@@ -434,19 +494,24 @@ class PlanciaPanel extends HTMLElement {
       rooms[id] = { id, name: a.name, icon: a.icon, floor: a.floor_id || null, items: [], temp: null, hum: null, open: 0 };
     }
     const unassigned = [], all = [];
+    const entCfg = this._s.ent, hiddenSet = new Set(entCfg.hidden), addedSet = new Set(entCfg.added);
     const sig = [this._page, this._room, this._narrow ? "n" : "w", this._isDark() ? "d" : "l", Object.keys(areas).length,
-      this._s.hiddenRooms.join(","), this._s.hiddenPages.join(","), JSON.stringify(this._s.energy)];
+      this._s.hiddenRooms.join(","), this._s.hiddenPages.join(","), JSON.stringify(this._s.energy),
+      this._edit ? "e" : "v", JSON.stringify(entCfg)];
 
     for (const [eid, st] of Object.entries(h.states)) {
       const dom = eid.split(".")[0];
       const reg = regs[eid];
-      if (reg && (reg.hidden || reg.entity_category)) continue;
-      const areaId = reg ? (reg.area_id || (reg.device_id && devices[reg.device_id] && devices[reg.device_id].area_id)) || null : null;
+      if (hiddenSet.has(eid)) continue;
+      if (reg && (reg.hidden || reg.entity_category) && !addedSet.has(eid)) continue;
+      let areaId = reg ? (reg.area_id || (reg.device_id && devices[reg.device_id] && devices[reg.device_id].area_id)) || null : null;
+      const ov = entCfg.over[eid];
+      if (ov && ov.room) areaId = ov.room === "none" ? null : ov.room;
       const room = areaId ? rooms[areaId] : null;
       const a = st.attributes;
 
       if (CONTROL_DOMAINS.includes(dom)) {
-        const item = { id: eid, dom, st, name: this._name(st, room) };
+        const item = { id: eid, dom, st, name: (ov && ov.name) || this._name(st, room), icon: (ov && ov.icon) || "" };
         all.push(item);
         (room ? room.items : unassigned).push(item);
         sig.push(eid, st.state, a.brightness, a.temperature, a.current_position, a.current_temperature, a.hvac_action, a.rgb_color);
@@ -613,7 +678,7 @@ class PlanciaPanel extends HTMLElement {
 
   _energyData() {
     const R = this._energyRoles();
-    if (!R.grid.id && !R.solar.id && !R.battery.id && !R.home.id) return null;
+    if (!R.grid.id && !R.solar.id && !R.battery.id && !R.home.id && !R.soc) return null;
     const W = (r) => this._watts(R[r].id, R[r].invert);
     const solar = W("solar"), grid = W("grid"), bat = W("battery"), homeRead = W("home");
     const S = Math.max(0, solar || 0);
@@ -634,11 +699,12 @@ class PlanciaPanel extends HTMLElement {
     const b2h = B > 0 ? B : 0;
     const g2h = G > 0 ? Math.max(0, G - g2b) : 0;
 
-    const soc = R.soc ? parseFloat(this._hass.states[R.soc].state) : null;
+    const socRaw = R.soc ? parseFloat(this._hass.states[R.soc].state) : null;
+    const soc = socRaw === null || isNaN(socRaw) ? null : socRaw;
     const sigPart = [R.grid.id, grid, R.solar.id, solar, R.battery.id, bat, R.home.id, homeRead, R.soc, soc].join(":");
     return {
-      roles: R, has: { grid: !!R.grid.id, solar: !!R.solar.id, battery: !!R.battery.id },
-      S, G, B, H, soc: isNaN(soc) ? null : soc,
+      roles: R, has: { grid: !!R.grid.id, solar: !!R.solar.id, battery: !!R.battery.id || soc !== null },
+      S, G, B, H, soc,
       edges: { s2h, s2b, s2g, g2b, b2h, g2h }, sigPart,
     };
   }
@@ -695,10 +761,14 @@ class PlanciaPanel extends HTMLElement {
     else if (this._page === "energy") body = this._energyPage(m);
     else body = this._domainPage(m, PAGES.find((p) => p.id === this._page));
 
+    const editable = this._edit && (this._room || !["home", "energy"].includes(this._page));
+    const banner = editable
+      ? `<div class="ebanner glass"><ha-icon icon="mdi:pencil"></ha-icon><span>Modifica: tocca una tessera per cambiare nome, icona o stanza, la ✕ per toglierla. Con Aggiungi recuperi quelle tolte.</span></div>` : "";
     return `<div class="top">${burger}<h1>Plancia</h1>
+      <button class="icon-btn glass" data-action="edit" aria-label="Modifica" style="${this._edit ? "background:var(--accent);color:#fff" : ""}"><ha-icon icon="${this._edit ? "mdi:check" : "mdi:pencil"}"></ha-icon></button>
       <button class="icon-btn glass" data-action="theme" aria-label="Tema"><ha-icon icon="${themeIcon}"></ha-icon></button>
       <button class="icon-btn glass" data-action="settings" aria-label="Impostazioni"><ha-icon icon="mdi:cog"></ha-icon></button>
-      </div><div class="nav">${nav}</div>${body}<div class="foot">Plancia v${VERSION}</div>`;
+      </div><div class="nav">${nav}</div>${banner}${body}<div class="foot">Plancia v${VERSION}</div>`;
   }
 
   _home(m) {
@@ -762,7 +832,7 @@ class PlanciaPanel extends HTMLElement {
   }
 
   _roomView(m, r) {
-    let out = `<div class="bar"><button class="pill glass" data-action="back"><ha-icon icon="mdi:arrow-left"></ha-icon>Indietro</button></div>
+    let out = `<div class="bar"><button class="pill glass" data-action="back"><ha-icon icon="mdi:arrow-left"></ha-icon>Indietro</button>${this._edit ? `<button class="pill glass" data-action="add-open" data-doms="${CONTROL_DOMAINS.join(",")}"><ha-icon icon="mdi:plus"></ha-icon>Aggiungi</button>` : ""}</div>
       <div class="hello"><h2>${esc(r.name)}</h2><p>${[r.temp ? r.temp.v.toFixed(1) + r.temp.unit : "", r.hum ? Math.round(r.hum.v) + "%" : ""].filter(Boolean).join(" · ")}</p></div>`;
     for (const dom of CONTROL_DOMAINS) {
       const items = r.items.filter((i) => i.dom === dom);
@@ -783,6 +853,7 @@ class PlanciaPanel extends HTMLElement {
       bar.push(`<button class="pill glass" data-action="allcover" data-svc="open_cover"><ha-icon icon="mdi:arrow-up"></ha-icon>Apri tutte</button>`,
         `<button class="pill glass" data-action="allcover" data-svc="close_cover"><ha-icon icon="mdi:arrow-down"></ha-icon>Chiudi tutte</button>`);
     }
+    if (this._edit) bar.push(`<button class="pill glass" data-action="add-open" data-doms="${doms.join(",")}"><ha-icon icon="mdi:plus"></ha-icon>Aggiungi</button>`);
     if (bar.length) out += `<div class="bar">${bar.join("")}</div>`;
 
     for (const r of m.ordered) {
@@ -803,21 +874,21 @@ class PlanciaPanel extends HTMLElement {
     if (!e) return `<div class="empty glass">Nessun sensore di energia trovato.<br>Scegli i sensori in ⚙️ → Energia.</div>`;
     const { s2h, s2b, s2g, g2b, b2h, g2h } = e.edges;
 
-    // posizioni nel disegno 600 x 420
-    const N = { solar: [300, 75], home: [300, 250], grid: [90, 250], battery: [510, 250] };
+    // disegno 600 x 420: solare in alto, rete a sinistra, casa a destra, batteria in basso
+    const N = { solar: [300, 75], grid: [90, 215], home: [510, 215], battery: [300, 350] };
     const pos = (k) => `left:${(N[k][0] / 6).toFixed(2)}%;top:${(N[k][1] / 4.2).toFixed(2)}%`;
     const P = {
-      s2h: "M300 132 L300 193",
-      g2h: "M147 250 L243 250",
-      b2h: "M453 250 L357 250",
-      s2g: "M262 118 C180 125 90 135 90 190",
-      s2b: "M338 118 C420 125 510 135 510 190",
-      g2b: "M100 307 C140 405 460 405 500 307",
+      s2h: "M348 100 C440 108 510 112 510 156",
+      s2g: "M252 100 C160 108 90 112 90 156",
+      g2h: "M147 215 L453 215",
+      s2b: "M300 132 L300 293",
+      b2h: "M357 350 C440 350 510 330 510 273",
+      g2b: "M90 273 C90 330 160 350 243 350",
     };
+    const hasS = e.has.solar, hasG = e.has.grid, hasB = e.has.battery;
     const edgeDefs = [
-      ["s2h", s2h, "solar", e.has.solar], ["g2h", g2h, "gridc", e.has.grid],
-      ["b2h", b2h, "batc", e.has.battery], ["s2g", s2g, "solar", e.has.solar && e.has.grid],
-      ["s2b", s2b, "solar", e.has.solar && e.has.battery], ["g2b", g2b, "gridc", e.has.grid && e.has.battery],
+      ["s2h", s2h, "solar", hasS], ["s2g", s2g, "solar", hasS && hasG], ["g2h", g2h, "gridc", hasG],
+      ["s2b", s2b, "solar", hasS && hasB], ["b2h", b2h, "batc", hasB], ["g2b", g2b, "gridc", hasG && hasB],
     ];
     let svg = "";
     for (const [k, w, col, ok] of edgeDefs) {
@@ -830,14 +901,15 @@ class PlanciaPanel extends HTMLElement {
       }
     }
 
-    const node = (k, cls, icon, name, value, extra) =>
-      `<div class="enode glass ${cls}" style="${pos(k)}"><ha-icon icon="${icon}"></ha-icon><b>${value}</b><small>${name}${extra || ""}</small></div>`;
+    const node = (k, cls, icon, name, value) =>
+      `<div class="enode glass ${cls}" style="${pos(k)}"><ha-icon icon="${icon}"></ha-icon><b>${value}</b><small>${name}</small></div>`;
     let nodes = node("home", "home", "mdi:home-lightning-bolt", "Casa", fmtW(e.H));
-    if (e.has.solar) nodes += node("solar", "solar", "mdi:solar-power-variant", "Solare", fmtW(e.S));
-    if (e.has.grid) nodes += node("grid", "grid", "mdi:transmission-tower", e.G < -5 ? "Immissione" : "Rete", fmtW(Math.abs(e.G)));
-    if (e.has.battery) {
+    if (hasS) nodes += node("solar", "solar", "mdi:solar-power-variant", "Solare", fmtW(e.S));
+    if (hasG) nodes += node("grid", "grid", "mdi:transmission-tower", e.G < -5 ? "Immissione" : "Rete", fmtW(Math.abs(e.G)));
+    if (hasB) {
       const lab = e.B > 5 ? "Scarica" : e.B < -5 ? "In carica" : "Batteria";
-      nodes += node("battery", "battery", e.B < -5 ? "mdi:battery-charging" : "mdi:battery", lab, e.soc !== null ? `${Math.round(e.soc)}%` : fmtW(Math.abs(e.B)));
+      const bicon = e.B < -5 ? "mdi:battery-charging" : e.soc !== null && e.soc < 15 ? "mdi:battery-alert" : "mdi:battery";
+      nodes += node("battery", "battery", bicon, lab, e.soc !== null ? `${Math.round(e.soc)}%` : fmtW(Math.abs(e.B)));
     }
 
     // frase riassuntiva
@@ -903,7 +975,7 @@ class PlanciaPanel extends HTMLElement {
     const stateTxt = this._fmt(st);
     const dis = unav ? "disabled" : "";
     let on = st.state === "on" || st.state === "unlocked" || st.state === "open" || st.state === "opening";
-    let icon = a.icon, tint = "", main = "toggle", extra = "";
+    let icon = it.icon || a.icon, tint = "", main = "toggle", extra = "";
 
     if (dom === "light") {
       icon = icon || (on ? "mdi:lightbulb-on" : "mdi:lightbulb-outline");
@@ -923,7 +995,7 @@ class PlanciaPanel extends HTMLElement {
     } else if (dom === "alarm_control_panel") {
       icon = icon || "mdi:shield-home";
       on = st.state.startsWith("armed") || st.state === "triggered";
-      main = "info";
+      main = "alarm";
     } else if (dom === "cover") {
       icon = icon || (st.state === "closed" ? "mdi:window-shutter" : "mdi:window-shutter-open");
       main = "info";
@@ -948,10 +1020,13 @@ class PlanciaPanel extends HTMLElement {
     if (dom === "cover" && typeof a.current_position === "number") sub = `${stateTxt} · ${a.current_position}%`;
     if (dom === "climate" && typeof a.current_temperature === "number") sub = `${a.current_temperature.toString().replace(".", ",")}° · ${stateTxt}`;
 
+    const edit = this._edit
+      ? `<button class="eover" data-action="edit-ent" data-eid="${esc(id)}" aria-label="Modifica"></button>
+         <button class="exbtn" data-action="hide-ent" data-eid="${esc(id)}" aria-label="Togli"><ha-icon icon="mdi:close"></ha-icon></button>` : "";
     return `<div class="tile glass ${on ? "on" : ""} ${unav ? "unav" : ""}" data-eid="${esc(id)}" style="${tint}">
       <button class="main" data-action="${main}" data-eid="${esc(id)}" ${main === "toggle" ? dis : ""}>
         <ha-icon icon="${esc(icon)}"></ha-icon>
-        <span class="txt"><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>${extra}</div>`;
+        <span class="txt"><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>${extra}${edit}</div>`;
   }
 
   /* ---------- schermata impostazioni ---------- */
@@ -1087,6 +1162,175 @@ class PlanciaPanel extends HTMLElement {
       <div class="note">${det.solar || det.grid || det.battery ? "" : "Se la pagina Energia non compare, scegli almeno un sensore qui sopra."}</div>`;
   }
 
+  /* ---------- finestre nello stile di Plancia: modifica, aggiunta, allarme ---------- */
+  _openInfo(eid) {
+    if (eid.split(".")[0] === "alarm_control_panel") this._openDlg({ type: "alarm", eid, code: "", pend: null, err: "" });
+    else this._moreInfo(eid);
+  }
+
+  _openDlg(d) {
+    this._dlg = d;
+    this._renderDlg();
+  }
+
+  _closeDlg() {
+    this._dlg = null;
+    this._dlgWrap.hidden = true;
+    this._dlgEl.innerHTML = "";
+  }
+
+  _renderDlg() {
+    const d = this._dlg;
+    if (!d || !this._hass) return;
+    let html = "";
+    if (d.type === "alarm") html = this._dlgAlarm(d);
+    else if (d.type === "edit") html = this._dlgEdit(d);
+    else if (d.type === "add") html = this._dlgAdd(d);
+    if (!html) { this._closeDlg(); return; }
+    this._dlgEl.innerHTML = html;
+    this._dlgWrap.hidden = false;
+  }
+
+  _refreshDlg() {
+    const d = this._dlg;
+    if (!d || d.type !== "alarm" || !this._hass) return;
+    const st = this._hass.states[d.eid];
+    const el = this.shadowRoot.getElementById("dlg-state");
+    if (st && el) el.textContent = this._fmt(st);
+  }
+
+  _dlgAlarm(d) {
+    const st = this._hass.states[d.eid];
+    if (!st) return "";
+    const a = st.attributes, f = a.supported_features || 0;
+    const ov = this._s.ent.over[d.eid] || {};
+    const name = ov.name || a.friendly_name || d.eid;
+    const head = `<div class="dlgtitle"><ha-icon icon="${esc(ov.icon || a.icon || "mdi:shield-home")}"></ha-icon>
+      <div><b>${esc(name)}</b><div class="note" id="dlg-state">${esc(this._fmt(st))}</div></div>
+      <button class="icon-btn glass" data-action="dlg-close" style="margin-left:auto" aria-label="Chiudi"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
+
+    if (d.pend) {
+      const labels = { alarm_disarm: "Disattiva", alarm_arm_home: "Inserisci in casa", alarm_arm_away: "Inserisci fuori casa",
+        alarm_arm_night: "Inserisci notte", alarm_arm_vacation: "Inserisci vacanza", alarm_arm_custom_bypass: "Inserisci personalizzato" };
+      let entry;
+      if (a.code_format === "text") {
+        entry = `<div class="field"><input type="password" id="codetext" class="dlgin" placeholder="Codice" autocomplete="off"></div>
+          <div class="row"><button class="btn glass" data-action="alarm-confirm"><ha-icon icon="mdi:check"></ha-icon>Conferma</button></div>`;
+      } else {
+        const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", "ok"];
+        const icon = { del: "mdi:backspace-outline", ok: "mdi:check" };
+        entry = `<div class="codeview" id="codeview">${"●".repeat(d.code.length) || "&nbsp;"}</div>
+          <div class="pad">${keys.map((k) =>
+            `<button class="glass ${k === "ok" ? "okk" : ""}" data-action="pad" data-k="${k}">${icon[k] ? `<ha-icon icon="${icon[k]}"></ha-icon>` : k}</button>`).join("")}</div>`;
+      }
+      return `${head}<div class="note" style="text-align:center;margin-top:12px">${labels[d.pend] || "Inserisci il codice"}</div>${entry}
+        <div class="dlgerr" id="dlgerr">${esc(d.err)}</div>
+        <div class="row" style="justify-content:center"><button class="btn glass" data-action="alarm-cancel">Annulla</button></div>`;
+    }
+
+    const disarmed = st.state === "disarmed";
+    let modes = "";
+    if (disarmed) {
+      const defs = [[1, "alarm_arm_home", "Casa", "mdi:shield-home"], [2, "alarm_arm_away", "Fuori casa", "mdi:shield-lock"],
+        [4, "alarm_arm_night", "Notte", "mdi:weather-night"], [32, "alarm_arm_vacation", "Vacanza", "mdi:airplane"],
+        [16, "alarm_arm_custom_bypass", "Personalizzato", "mdi:shield-star"]];
+      const list = f ? defs.filter(([bit]) => f & bit) : defs.slice(0, 2);
+      modes = `<div class="modes">${list.map(([, svc, l, ic]) =>
+        `<button class="pill glass" data-action="alarm-go" data-svc="${svc}"><ha-icon icon="${ic}"></ha-icon>${l}</button>`).join("")}</div>`;
+    } else {
+      modes = `<div class="modes"><button class="pill glass active" data-action="alarm-go" data-svc="alarm_disarm" style="grid-column:1/-1">
+        <ha-icon icon="mdi:shield-off"></ha-icon>Disattiva</button></div>`;
+    }
+    return `${head}${modes}<div class="dlgerr" id="dlgerr">${esc(d.err)}</div>`;
+  }
+
+  async _alarmCall(svc, code) {
+    const d = this._dlg;
+    if (!d || !svc) return;
+    try {
+      const data = { entity_id: d.eid };
+      if (code) data.code = code;
+      await this._hass.callService("alarm_control_panel", svc, data);
+      this._closeDlg();
+    } catch (err) {
+      d.code = "";
+      d.err = "Codice errato o comando non riuscito.";
+      this._renderDlg();
+    }
+  }
+
+  _dlgEdit(d) {
+    const st = this._hass.states[d.eid];
+    if (!st) return "";
+    const dom = d.eid.split(".")[0];
+    const ov = this._s.ent.over[d.eid] || {};
+    const a = st.attributes;
+    const areas = Object.values(this._hass.areas || {}).sort((x, y) => x.name.localeCompare(y.name, "it"));
+    const rooms = `<option value="" ${!ov.room ? "selected" : ""}>Automatica (come in Home Assistant)</option>
+      <option value="none" ${ov.room === "none" ? "selected" : ""}>Nessuna stanza</option>` +
+      areas.map((x) => `<option value="${esc(x.area_id)}" ${ov.room === x.area_id ? "selected" : ""}>${esc(x.name)}</option>`).join("");
+    const icons = (ICON_CHOICES[dom] || []).map((i) =>
+      `<button data-action="pick-icon" data-val="${i}" aria-label="${i}"><ha-icon icon="${i}"></ha-icon></button>`).join("");
+    return `<div class="dlgtitle"><ha-icon icon="${esc(ov.icon || a.icon || DOMAIN_ICON[dom] || "mdi:help-circle")}"></ha-icon>
+        <div><b>Modifica</b><div class="note">${esc(d.eid)}</div></div>
+        <button class="icon-btn glass" data-action="dlg-close" style="margin-left:auto" aria-label="Chiudi"><ha-icon icon="mdi:close"></ha-icon></button></div>
+      <h4>Nome</h4>
+      <div class="field"><input type="text" id="ed-name" class="dlgin" value="${esc(ov.name || "")}" placeholder="${esc(a.friendly_name || d.eid)}"></div>
+      <h4>Icona</h4>
+      <div class="iconrow">${icons}</div>
+      <div class="field"><input type="text" id="ed-icon" class="dlgin" value="${esc(ov.icon || "")}" placeholder="${esc(a.icon || "es. mdi:lightbulb")}"></div>
+      <h4>Stanza</h4>
+      <div class="field"><select id="ed-room" class="dlgin">${rooms}</select></div>
+      <div class="row" style="margin-top:18px;flex-wrap:wrap;gap:8px">
+        <button class="btn glass" data-action="ent-save"><ha-icon icon="mdi:check"></ha-icon>Salva</button>
+        <button class="btn glass" data-action="ent-reset"><ha-icon icon="mdi:restore"></ha-icon>Originale</button>
+        <button class="btn glass" data-action="hide-ent" data-eid="${esc(d.eid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>Togli</button></div>`;
+  }
+
+  _dlgAdd(d) {
+    const h = this._hass;
+    const shown = new Set(((this._m && this._m.all) || []).map((i) => i.id));
+    const q = (d.q || "").toLowerCase();
+    const regs = h.entities || {};
+    const rows = [];
+    for (const [eid, st] of Object.entries(h.states)) {
+      const dom = eid.split(".")[0];
+      if (!d.doms.includes(dom) || shown.has(eid)) continue;
+      const reg = regs[eid];
+      const name = st.attributes.friendly_name || eid;
+      if (q && !(`${name} ${eid}`).toLowerCase().includes(q)) continue;
+      const why = this._s.ent.hidden.includes(eid) ? "tolta da te"
+        : reg && reg.hidden ? "nascosta in Home Assistant"
+          : reg && reg.entity_category ? "configurazione o diagnostica" : "";
+      rows.push({ eid, name, why, icon: st.attributes.icon || DOMAIN_ICON[dom] || "mdi:help-circle" });
+    }
+    rows.sort((x, y) => x.name.localeCompare(y.name, "it"));
+    const list = rows.slice(0, 120).map((r) =>
+      `<div class="cand"><ha-icon icon="${esc(r.icon)}"></ha-icon>
+        <div class="ct"><b>${esc(r.name)}</b><small>${esc(r.eid)}${r.why ? " · " + r.why : ""}</small></div>
+        <button class="btn glass" data-action="add-ent" data-eid="${esc(r.eid)}"><ha-icon icon="mdi:plus"></ha-icon>Aggiungi</button></div>`).join("");
+    return `<div class="dlgtitle"><b style="font-size:18px">Aggiungi dispositivi</b>
+        <button class="icon-btn glass" data-action="dlg-close" style="margin-left:auto" aria-label="Chiudi"><ha-icon icon="mdi:close"></ha-icon></button></div>
+      <div class="field"><input type="text" id="addq" class="dlgin" placeholder="Cerca…" value="${esc(d.q || "")}"></div>
+      ${list || `<div class="note">Non c'è altro da aggiungere in questa sezione.</div>`}
+      ${rows.length > 120 ? `<div class="note">Mostro i primi 120: usa la ricerca per restringere.</div>` : ""}`;
+  }
+
+  _hideEntity(eid) {
+    const hidden = this._s.ent.hidden.includes(eid) ? this._s.ent.hidden : [...this._s.ent.hidden, eid];
+    this._set("ent.hidden", hidden);
+    this._set("ent.added", this._s.ent.added.filter((x) => x !== eid));
+    this._render(true);
+  }
+
+  _addEntity(eid) {
+    this._set("ent.hidden", this._s.ent.hidden.filter((x) => x !== eid));
+    const reg = (this._hass.entities || {})[eid];
+    const needsForce = !!(reg && (reg.hidden || reg.entity_category));
+    if (needsForce && !this._s.ent.added.includes(eid)) this._set("ent.added", [...this._s.ent.added, eid]);
+    this._render(true);
+  }
+
   /* ---------- interazione ---------- */
   _fire(type, detail) {
     this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
@@ -1096,20 +1340,28 @@ class PlanciaPanel extends HTMLElement {
 
   _onDown(e) {
     this._longFired = false;
-    if (e.target.closest("#sheetwrap")) return;
+    if (this._edit || e.target.closest("#sheetwrap") || e.target.closest("#dlgwrap")) return;
     const input = e.target.closest("input[type=range]");
     if (input) { this._dragging = true; return; }
     if (e.target.closest("button.sbtn")) return;
     const tile = e.target.closest(".tile[data-eid]");
     if (!tile) return;
     clearTimeout(this._timer);
-    this._timer = setTimeout(() => { this._longFired = true; this._moreInfo(tile.dataset.eid); }, 550);
+    this._timer = setTimeout(() => { this._longFired = true; this._openInfo(tile.dataset.eid); }, 550);
   }
 
   _cancelLong() { clearTimeout(this._timer); }
 
   _onInput(e) {
     const el = e.target;
+    if (el.id === "addq" && this._dlg && this._dlg.type === "add") {
+      this._dlg.q = el.value;
+      const pos = el.selectionStart;
+      this._renderDlg();
+      const again = this.shadowRoot.getElementById("addq");
+      if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (err) { /* niente */ } }
+      return;
+    }
     const bind = el.dataset && el.dataset.bind;
     if (!bind || !(el.type === "range" || el.type === "color")) return;
     const val = el.type === "range" ? Number(el.value) : el.value;
@@ -1171,6 +1423,8 @@ class PlanciaPanel extends HTMLElement {
   }
 
   _onClick(e) {
+    const dw = e.target.closest("#dlgwrap");
+    if (dw && e.target === dw) { this._closeDlg(); return; }
     const wrap = e.target.closest("#sheetwrap");
     if (wrap && e.target === wrap) { this._closeSheet(); return; }
     const el = e.target.closest("[data-action]");
@@ -1206,7 +1460,49 @@ class PlanciaPanel extends HTMLElement {
         history.pushState(null, "", d.path);
         window.dispatchEvent(new CustomEvent("location-changed"));
         break;
-      case "info": this._moreInfo(eid); break;
+      case "info": this._openInfo(eid); break;
+      case "alarm": this._openDlg({ type: "alarm", eid, code: "", pend: null, err: "" }); break;
+      case "edit": this._edit = !this._edit; this._sig = ""; this._render(true); break;
+      case "edit-ent": this._openDlg({ type: "edit", eid }); break;
+      case "hide-ent": this._hideEntity(eid); this._closeDlg(); break;
+      case "add-open": this._openDlg({ type: "add", doms: d.doms.split(","), q: "" }); break;
+      case "add-ent": this._addEntity(eid); this._renderDlg(); break;
+      case "dlg-close": this._closeDlg(); break;
+      case "pick-icon": { const i = this.shadowRoot.getElementById("ed-icon"); if (i) i.value = d.val; break; }
+      case "ent-save": {
+        const get = (id) => { const x = this.shadowRoot.getElementById(id); return x ? x.value.trim() : ""; };
+        const name = get("ed-name"), icon = get("ed-icon"), room = get("ed-room");
+        const over = { ...this._s.ent.over };
+        if (name || icon || room) over[this._dlg.eid] = { name, icon, room }; else delete over[this._dlg.eid];
+        this._set("ent.over", over);
+        this._closeDlg();
+        this._render(true);
+        break;
+      }
+      case "ent-reset": {
+        const over = { ...this._s.ent.over };
+        delete over[this._dlg.eid];
+        this._set("ent.over", over);
+        this._closeDlg();
+        this._render(true);
+        break;
+      }
+      case "alarm-go": {
+        const dd = this._dlg, a = h.states[dd.eid].attributes, svc = d.svc;
+        const need = !!a.code_format && (svc === "alarm_disarm" || a.code_arm_required !== false);
+        if (need) { dd.pend = svc; dd.code = ""; dd.err = ""; this._renderDlg(); } else this._alarmCall(svc, "");
+        break;
+      }
+      case "pad": {
+        const dd = this._dlg;
+        if (d.k === "ok") { this._alarmCall(dd.pend, dd.code); break; }
+        if (d.k === "del") dd.code = dd.code.slice(0, -1); else if (dd.code.length < 12) dd.code += d.k;
+        const cv = this.shadowRoot.getElementById("codeview");
+        if (cv) cv.textContent = "●".repeat(dd.code.length) || "\u00a0";
+        break;
+      }
+      case "alarm-confirm": { const inp = this.shadowRoot.getElementById("codetext"); this._alarmCall(this._dlg.pend, inp ? inp.value : ""); break; }
+      case "alarm-cancel": this._dlg.pend = null; this._dlg.code = ""; this._dlg.err = ""; this._renderDlg(); break;
       case "toggle": {
         const dom = eid.split(".")[0];
         if (dom === "lock") {

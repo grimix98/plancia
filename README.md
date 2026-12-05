@@ -2,7 +2,12 @@
 
 Pannello per Home Assistant che si costruisce da solo dalle tue **aree, piani e dispositivi**. Nessun YAML.
 
-## Novità v0.2.2 (correzione: pannello bianco, layout e messaggi d errore)
+## Novità v0.3.0
+- **Modifica entità**: tasto matita in alto. Tocca una tessera per cambiare nome, icona e stanza, la ✕ per toglierla, ＋ Aggiungi per recuperare quelle tolte o nascoste da Home Assistant
+- **Allarme nello stile di Plancia**: modalità, tastierino per il codice e messaggi, senza popup di Home Assistant
+- **Energia**: solare in alto, rete a sinistra, casa a destra, **batteria sempre visibile in basso**, anche solo con la percentuale
+
+## Novità v0.2.2
 
 ## Novità v0.2
 - Grafica in **vetro in rilievo e semitrasparente**, con trasparenza, sfocatura e rilievo regolabili
